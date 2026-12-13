@@ -5,6 +5,7 @@ import { Activity, Database, Network, Gauge, RefreshCw } from "lucide-react";
 
 import type { Packet } from "@/app/types/packet";
 import { getPackets } from "@/api/stats";
+import TrafficChart from "./component/traffic-chart";
 
 export default function Traffic() {
   const [packets, setPackets] = useState<Packet[]>([]);
@@ -111,6 +112,9 @@ export default function Traffic() {
           icon={<Gauge size={20} />}
         />
       </div>
+
+      {/* Traffic Over Time */}
+      <TrafficChart packets={packets} />
     </div>
   );
 }
