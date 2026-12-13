@@ -46,11 +46,11 @@ const items = [
     href: "/traffic",
     icon: Activity,
   },
-  {
-    title: "Alerts",
-    href: "/alerts",
-    icon: ShieldAlert,
-  },
+  // {
+  //   title: "Alerts",
+  //   href: "/alerts",
+  //   icon: ShieldAlert,
+  // },
 ]
 
 export function AppSideBar() {
