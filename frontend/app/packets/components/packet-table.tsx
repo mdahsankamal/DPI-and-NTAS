@@ -126,8 +126,15 @@ function PacketTable({ packets }: PacketTableProps) {
                 <td className="p-4 font-mono">{packet.destinationIP}</td>
                 <td className="p-4">{packet.sourcePort ?? "-"}</td>
                 <td className="p-4">{packet.destinationPort ?? "-"}</td>
-                <td className="p-4">{packet.transport}</td>
-                <td className="p-4">{packet.application}</td>
+                <td className="p-4">
+                  <ProtocolBadge protocol={packet.transport} />
+                </td>
+
+                <td className="p-4">
+                  <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
+                    {packet.application}
+                  </span>
+                </td>
                 <td className="p-4">{packet.packetSize} B</td>
               </tr>
             ))}
@@ -194,6 +201,24 @@ function PacketTable({ packets }: PacketTableProps) {
         onClose={() => setSelectedPacket(null)}
       />
     </div>
+  );
+}
+
+function ProtocolBadge({ protocol }: { protocol: string }) {
+  const styles: Record<string, string> = {
+    TCP: "bg-emerald-500/10 text-emerald-500",
+    UDP: "bg-blue-500/10 text-blue-500",
+    Unknown: "bg-yellow-500/10 text-yellow-500",
+  };
+
+  return (
+    <span
+      className={`rounded-md px-2 py-1 text-xs font-medium ${
+        styles[protocol] || "bg-muted text-muted-foreground"
+      }`}
+    >
+      {protocol}
+    </span>
   );
 }
 
