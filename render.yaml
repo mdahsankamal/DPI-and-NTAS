@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: dpi-and-ntas-api
+    runtime: node
+    branch: dev
+    rootDir: Backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: FRONTEND_URL
+        fromService:
+          type: web
+          name: dpi-and-ntas-web
+          property: host
+
+  - type: web
+    name: dpi-and-ntas-web
+    runtime: node
+    branch: dev
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NEXT_PUBLIC_API_HOST
+        fromService:
+          type: web
+          name: dpi-and-ntas-api
+          property: host

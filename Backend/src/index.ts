@@ -42,10 +42,19 @@ const getKnownService = (hostname: string): string | null => {
 };
 
 const app = express();
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+  .map((origin) => {
+    return new URL(
+      /^https?:\/\//i.test(origin) ? origin : `https://${origin}`,
+    ).origin;
+  });
 
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: allowedOrigins,
   }),
 );
 
@@ -54,6 +63,10 @@ app.use(express.json());
 /*
    API ROUTES
  */
+
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
 
 app.get("/api/packets", (req, res) => {
   res.json(getPackets());
