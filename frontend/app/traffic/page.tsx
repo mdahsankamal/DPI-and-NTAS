@@ -115,6 +115,7 @@ export default function Traffic() {
 
       {/* Traffic Over Time */}
       <TrafficChart packets={packets} />
+      {/* Protocol Distribution */}
     </div>
   );
 }

@@ -43,6 +43,13 @@ function formatTime(timestamp: number): string {
 function generateTrafficData(packets: Packet[]): TrafficPoint[] {
   if (packets.length === 0) return [];
 
+  console.log("RAW PACKET TIMESTAMP:", packets[0].timestamp);
+  console.log("TIMESTAMP TYPE:", typeof packets[0].timestamp);
+  console.log(
+    "CONVERTED DATE:",
+    new Date(normalizeTimestamp(packets[0].timestamp)).toString(),
+  );
+
   const sortedPackets = packets
     .map((packet) => ({
       timestamp: normalizeTimestamp(packet.timestamp),

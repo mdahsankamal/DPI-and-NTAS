@@ -104,6 +104,7 @@ const parsePcapNg = async (data: Buffer): Promise<RawPacket[]> => {
 
   return new Promise((resolve, reject) => {
     parser.on("data", (packet) => {
+      console.log("PCAPNG PACKET:", packet);
       packets.push({
         data: packet.data,
         timestamp: Date.now(),
