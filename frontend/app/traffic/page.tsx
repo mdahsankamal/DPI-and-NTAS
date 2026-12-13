@@ -5,7 +5,7 @@ import { Activity, Database, Network, Gauge, RefreshCw } from "lucide-react";
 
 import type { Packet } from "@/app/types/packet";
 import { getPackets } from "@/api/stats";
-import TrafficChart from "./component/traffic-chart";
+import TrafficChart from "./components/traffic-chart";
 
 export default function Traffic() {
   const [packets, setPackets] = useState<Packet[]>([]);
