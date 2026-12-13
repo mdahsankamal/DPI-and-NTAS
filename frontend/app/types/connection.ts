@@ -6,15 +6,12 @@ export interface Connection {
   sourceIP: string;
   destinationIP: string;
 
-  sourcePort?: number;
-  destinationPort?: number;
+  sourcePort: number;
+  destinationPort: number;
 
-  transport: TransportProtocol;
+  transport: "TCP" | "UDP";
   application: string;
 
   packetCount: number;
   totalBytes: number;
-
-  firstSeen: number;
-  lastSeen: number;
 }
