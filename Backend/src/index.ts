@@ -1,9 +1,44 @@
 import express from "express";
 import cors from "cors";
+import { reverse } from "node:dns/promises";
+import { isIP } from "node:net";
 
 import { analyzeCapture } from "./services/capture.js";
 import { getPackets, replacePackets } from "./store/packetStore.js";
 import { calculateStats } from "./services/stats.js";
+
+const getKnownService = (hostname: string): string | null => {
+  const normalizedHostname = hostname.toLowerCase().replace(/\.$/, "");
+  const belongsTo = (domains: string[]) =>
+    domains.some(
+      (domain) =>
+        normalizedHostname === domain ||
+        normalizedHostname.endsWith(`.${domain}`),
+    );
+
+  if (
+    belongsTo([
+      "google.com",
+      "googleapis.com",
+      "googleusercontent.com",
+      "gstatic.com",
+      "1e100.net",
+      "dns.google",
+    ])
+  ) {
+    return "Google";
+  }
+
+  if (belongsTo(["instagram.com", "cdninstagram.com"])) {
+    return "Instagram";
+  }
+
+  if (belongsTo(["facebook.com", "fbcdn.net"])) {
+    return "Facebook";
+  }
+
+  return null;
+};
 
 const app = express();
 
@@ -26,6 +61,36 @@ app.get("/api/packets", (req, res) => {
 app.get("/api/stats", (req, res) => {
   const stats = calculateStats(getPackets());
   res.json(stats);
+});
+
+app.get("/api/lookup", async (req, res) => {
+  const address = req.query.ip;
+  if (typeof address !== "string" || isIP(address) === 0) {
+    res.status(400).json({ error: "Enter a valid IPv4 or IPv6 address." });
+    return;
+  }
+
+  try {
+    const [hostname] = await reverse(address);
+    res.json({
+      ip: address,
+      hostname,
+      service: getKnownService(hostname),
+    });
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? error.code
+        : undefined;
+
+    if (code === "ENOTFOUND" || code === "ENODATA") {
+      res.json({ ip: address, hostname: null, service: null });
+      return;
+    }
+
+    console.error("Reverse DNS lookup failed:", error);
+    res.status(502).json({ error: "The DNS lookup could not be completed." });
+  }
 });
 
 app.post(
