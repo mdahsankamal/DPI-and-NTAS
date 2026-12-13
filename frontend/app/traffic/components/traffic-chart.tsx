@@ -21,11 +21,6 @@ interface TrafficPoint {
   bytes: number;
 }
 
-function normalizeTimestamp(timestamp: number): number {
-  // PCAP timestamps may be Unix seconds or milliseconds.
-  return timestamp < 1e12 ? timestamp * 1000 : timestamp;
-}
-
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes.toFixed(0)} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
@@ -33,26 +28,21 @@ function formatBytes(bytes: number): string {
 }
 
 function formatTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString([], {
+  return new Date(timestamp).toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
   });
 }
 
 function generateTrafficData(packets: Packet[]): TrafficPoint[] {
   if (packets.length === 0) return [];
 
-  console.log("RAW PACKET TIMESTAMP:", packets[0].timestamp);
-  console.log("TIMESTAMP TYPE:", typeof packets[0].timestamp);
-  console.log(
-    "CONVERTED DATE:",
-    new Date(normalizeTimestamp(packets[0].timestamp)).toString(),
-  );
-
   const sortedPackets = packets
     .map((packet) => ({
-      timestamp: normalizeTimestamp(packet.timestamp),
+      timestamp: packet.timestamp,
       packetSize: packet.packetSize,
     }))
     .filter(
