@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import type { Packet } from "@/app/types/packet";
 import { Search } from "lucide-react";
 import PacketDetails from "./packet-details";
+import PacketExport from "./packet-export";
 
 interface PacketTableProps {
   packets: Packet[];
@@ -95,6 +96,7 @@ function PacketTable({ packets }: PacketTableProps) {
         >
           Reset
         </button>
+        <PacketExport packets={filteredPackets} />
       </div>
 
       <div className="overflow-x-auto">
