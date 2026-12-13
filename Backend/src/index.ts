@@ -6,6 +6,7 @@ import { isIP } from "node:net";
 import { analyzeCapture } from "./services/capture.js";
 import { getPackets, replacePackets } from "./store/packetStore.js";
 import { calculateStats } from "./services/stats.js";
+import { getConnections } from "./services/connections.js";
 
 const getKnownService = (hostname: string): string | null => {
   const normalizedHostname = hostname.toLowerCase().replace(/\.$/, "");
@@ -61,6 +62,11 @@ app.get("/api/packets", (req, res) => {
 app.get("/api/stats", (req, res) => {
   const stats = calculateStats(getPackets());
   res.json(stats);
+});
+
+app.get("/api/connections", (req, res) => {
+  const connections = getConnections(getPackets());
+  res.json(connections);
 });
 
 app.get("/api/lookup", async (req, res) => {
