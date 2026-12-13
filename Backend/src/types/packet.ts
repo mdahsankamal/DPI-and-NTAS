@@ -4,6 +4,7 @@ export type ApplicationProtocol = string;
 
 export interface AnalyzedPacket {
   packetNumber: number;
+  timestamp: number;
 
   sourceIP: string;
   destinationIP: string;
