@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { Packet } from "@/app/types/packet";
 import { Search } from "lucide-react";
+import PacketDetails from "./packet-details";
 
 interface PacketTableProps {
   packets: Packet[];
@@ -9,19 +10,41 @@ interface PacketTableProps {
 function PacketTable({ packets }: PacketTableProps) {
   const [search, setSearch] = useState("");
   const [protocol, setProtocol] = useState("ALL");
+  const [selectedPacket, setSelectedPacket] = useState<Packet | null>(null);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const filteredPackets = packets.filter((packet) => {
-    const matchesSearch =
-      packet.sourceIP.toLowerCase().includes(search.toLowerCase()) ||
-      packet.destinationIP.toLowerCase().includes(search.toLowerCase()) ||
-      packet.application.toLowerCase().includes(search.toLowerCase()) ||
-      packet.sourcePort?.toString().includes(search) ||
-      packet.destinationPort?.toString().includes(search);
+    const query = search.toLowerCase();
 
+    const matchesSearch = [
+      packet.packetNumber,
+      packet.sourceIP,
+      packet.destinationIP,
+      packet.sourcePort,
+      packet.destinationPort,
+      packet.transport,
+      packet.application,
+      packet.packetSize,
+    ].some((value) =>
+      String(value ?? "")
+        .toLowerCase()
+        .includes(query),
+    );
     const matchesProtocol = protocol === "ALL" || packet.transport === protocol;
 
     return matchesSearch && matchesProtocol;
   });
+
+  const totalPages = Math.ceil(filteredPackets.length / pageSize);
+
+  const startIndex = (currentPage - 1) * pageSize;
+
+  const paginatedPackets = filteredPackets.slice(
+    startIndex,
+    startIndex + pageSize,
+  );
 
   return (
     <div className="rounded-xl border overflow-hidden">
@@ -40,14 +63,20 @@ function PacketTable({ packets }: PacketTableProps) {
             type="text"
             placeholder="Search IP, port or application..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full rounded-lg border bg-background py-2 pl-10 pr-3 text-sm"
           />
         </div>
 
         <select
           value={protocol}
-          onChange={(e) => setProtocol(e.target.value)}
+          onChange={(e) => {
+            setProtocol(e.target.value);
+            setCurrentPage(1);
+          }}
           className="rounded-lg border bg-background px-3 py-2 text-sm"
         >
           <option value="ALL">All Protocols</option>
@@ -60,6 +89,7 @@ function PacketTable({ packets }: PacketTableProps) {
           onClick={() => {
             setSearch("");
             setProtocol("ALL");
+            setCurrentPage(1);
           }}
           className="rounded-lg border px-4 py-2 text-sm hover:bg-muted"
         >
@@ -83,10 +113,11 @@ function PacketTable({ packets }: PacketTableProps) {
           </thead>
 
           <tbody>
-            {filteredPackets.map((packet) => (
+            {paginatedPackets.map((packet) => (
               <tr
                 key={packet.packetNumber}
-                className="border-t hover:bg-muted/40 transition-colors"
+                onClick={() => setSelectedPacket(packet)}
+                className="cursor-pointer border-t hover:bg-muted/40 transition-colors"
               >
                 <td className="p-4">{packet.packetNumber}</td>
                 <td className="p-4 font-mono">{packet.sourceIP}</td>
@@ -112,6 +143,54 @@ function PacketTable({ packets }: PacketTableProps) {
           </tbody>
         </table>
       </div>
+
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t">
+        <div className="text-sm text-muted-foreground">
+          Showing {filteredPackets.length === 0 ? 0 : startIndex + 1} to{" "}
+          {Math.min(startIndex + pageSize, filteredPackets.length)} of{" "}
+          {filteredPackets.length} packets
+        </div>
+
+        <div className="flex items-center gap-3">
+          <select
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            className="rounded-lg border bg-background px-3 py-2 text-sm"
+          >
+            <option value={10}>10 / page</option>
+            <option value={25}>25 / page</option>
+            <option value={50}>50 / page</option>
+          </select>
+
+          <button
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage((prev) => prev - 1)}
+            className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
+          >
+            Previous
+          </button>
+
+          <span className="text-sm">
+            {currentPage} / {Math.max(totalPages, 1)}
+          </span>
+
+          <button
+            disabled={currentPage >= totalPages}
+            onClick={() => setCurrentPage((prev) => prev + 1)}
+            className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      <PacketDetails
+        packet={selectedPacket}
+        onClose={() => setSelectedPacket(null)}
+      />
     </div>
   );
 }
