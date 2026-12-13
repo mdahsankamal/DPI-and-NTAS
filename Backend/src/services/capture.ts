@@ -4,6 +4,11 @@ import PCAPNGParser from "pcap-ng-parser";
 import { analyzePacket } from "../analyzer.js";
 import type { AnalyzedPacket } from "../types/packet.js";
 
+interface RawPacket {
+  data: Buffer;
+  timestamp: number;
+}
+
 const isPcapNg = (data: Buffer): boolean =>
   data.length >= 4 &&
   data[0] === 0x0a &&
@@ -13,28 +18,39 @@ const isPcapNg = (data: Buffer): boolean =>
 
 const getClassicPcapByteOrder = (
   data: Buffer,
-): { littleEndian: boolean; headerLength: number } => {
+): {
+  littleEndian: boolean;
+  headerLength: number;
+  nanoseconds: boolean;
+} => {
   if (data.length < 24) {
     throw new Error("The capture file is too small to be a valid PCAP file.");
   }
 
   const magic = data.subarray(0, 4).toString("hex");
+
   switch (magic) {
     case "d4c3b2a1":
+      return { littleEndian: true, headerLength: 24, nanoseconds: false };
+
     case "4d3cb2a1":
-      return { littleEndian: true, headerLength: 24 };
+      return { littleEndian: true, headerLength: 24, nanoseconds: true };
+
     case "a1b2c3d4":
+      return { littleEndian: false, headerLength: 24, nanoseconds: false };
+
     case "a1b23c4d":
-      return { littleEndian: false, headerLength: 24 };
+      return { littleEndian: false, headerLength: 24, nanoseconds: true };
+
     default:
-      throw new Error(
-        "Unsupported capture format. Select a PCAP or PCAPNG file.",
-      );
+      throw new Error("Unsupported PCAP format.");
   }
 };
 
-const parseClassicPcap = (data: Buffer): Buffer[] => {
-  const { littleEndian, headerLength } = getClassicPcapByteOrder(data);
+const parseClassicPcap = (data: Buffer): RawPacket[] => {
+  const { littleEndian, headerLength, nanoseconds } =
+    getClassicPcapByteOrder(data);
+
   const readUInt32 = littleEndian
     ? (offset: number) => data.readUInt32LE(offset)
     : (offset: number) => data.readUInt32BE(offset);
@@ -43,7 +59,7 @@ const parseClassicPcap = (data: Buffer): Buffer[] => {
     throw new Error("Only Ethernet capture files are supported.");
   }
 
-  const packets: Buffer[] = [];
+  const packets: RawPacket[] = [];
   let offset = headerLength;
 
   while (offset < data.length) {
@@ -51,28 +67,55 @@ const parseClassicPcap = (data: Buffer): Buffer[] => {
       throw new Error("The PCAP file has an incomplete packet header.");
     }
 
+    const timestampSeconds = readUInt32(offset);
+    const timestampFraction = readUInt32(offset + 4);
     const capturedLength = readUInt32(offset + 8);
+
+    const maxFraction = nanoseconds ? 1_000_000_000 : 1_000_000;
+
+    if (timestampFraction >= maxFraction) {
+      throw new Error("Invalid PCAP packet timestamp.");
+    }
+
+    const timestamp =
+      timestampSeconds * 1000 +
+      (nanoseconds ? timestampFraction / 1_000_000 : timestampFraction / 1000);
+
     offset += 16;
 
     if (capturedLength > data.length - offset) {
       throw new Error("The PCAP file has an incomplete packet.");
     }
 
-    packets.push(data.subarray(offset, offset + capturedLength));
+    packets.push({
+      data: data.subarray(offset, offset + capturedLength),
+      timestamp,
+    });
+
     offset += capturedLength;
   }
 
   return packets;
 };
 
-const parsePcapNg = async (data: Buffer): Promise<Buffer[]> => {
+const parsePcapNg = async (data: Buffer): Promise<RawPacket[]> => {
   const parser = new PCAPNGParser();
-  const packets: Buffer[] = [];
-  parser.on("data", (packet) => packets.push(packet.data));
+  const packets: RawPacket[] = [];
 
   return new Promise((resolve, reject) => {
+    parser.on("data", (packet) => {
+      packets.push({
+        data: packet.data,
+        timestamp: Date.now(),
+      });
+    });
+
     parser.once("error", reject);
-    parser.once("close", () => resolve(packets));
+
+    parser.once("close", () => {
+      resolve(packets);
+    });
+
     Readable.from([data]).pipe(parser);
   });
 };
@@ -89,7 +132,8 @@ export const analyzeCapture = async (
     : parseClassicPcap(data);
 
   return rawPackets.flatMap((packet, index) => {
-    const analyzed = analyzePacket(index + 1, packet);
+    const analyzed = analyzePacket(index + 1, packet.data, packet.timestamp);
+
     return analyzed ? [analyzed] : [];
   });
 };

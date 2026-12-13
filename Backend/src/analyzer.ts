@@ -8,6 +8,7 @@ import { detectApplication } from "./applicationDetector.js";
 export const analyzePacket = (
   packetNumber: number,
   packetData: Buffer,
+  timestamp: number
 ): AnalyzedPacket | null => {
   if (packetData.length < 14) {
     return null;
@@ -82,6 +83,7 @@ export const analyzePacket = (
 
   return {
     packetNumber,
+    timestamp,
 
     sourceIP: ipv4.sourceIP,
     destinationIP: ipv4.destinationIP,
