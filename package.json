@@ -1,0 +1,28 @@
+{
+  "name": "dpi-and-ntas",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "server": "npm --prefix Backend run dev",
+    "client": "npm --prefix frontend run dev",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "npm --prefix Backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "start:backend": "npm --prefix Backend start",
+    "start:frontend": "npm --prefix frontend start"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mdahsankamal/DPI-and-NTAS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mdahsankamal/DPI-and-NTAS/issues"
+  },
+  "homepage": "https://github.com/mdahsankamal/DPI-and-NTAS#readme"
+}
