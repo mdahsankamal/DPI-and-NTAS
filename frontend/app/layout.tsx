@@ -1,11 +1,13 @@
+
 import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSideBar } from "@/components/app-sidebar";
 import Header from "@/components/Header";
+import BackendWakeup from "@/components/BackendWakeup";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -32,10 +34,11 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
+          <BackendWakeup />
+
           <SidebarProvider>
             <AppSideBar />
             <main className="flex min-w-0 flex-1 flex-col">
-              {/* <SidebarTrigger /> */}
               <Header />
               {children}
             </main>
